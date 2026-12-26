@@ -37,9 +37,14 @@ Ventana {
         [["bloqueo", "Bloqueo y seguridad", Tema.trazo("Bloqueo y seguridad"), "pin contraseña", cBlo], ["avisos", "Notificaciones", Tema.trazo("Notificaciones"), "avisos no molestar", cAvi], ["privacidad", "Privacidad", Iconos.ojo, "permisos ubicacion camara microfono", cPri]],
         [["apps", "Apps", Tema.trazo("Todas las apps"), "permisos espacio", cApps], ["almacenamiento", "Almacenamiento", Iconos.archivo, "espacio liberar", cEsp], ["copias", "Copias de seguridad", Iconos.recargar, "respaldo restaurar", cCop], ["actualizar", "Actualizaciones", Iconos.bajar, "version sistema", cAct]],
         [["fecha", "Fecha y hora", Iconos.reloj, "zona horaria", cFec], ["idioma", "Idioma y teclado", Iconos.mundo, "region lengua", cIdi], ["informacion", "Información del teléfono", Iconos.info, "modelo procesador camara kernel memoria", cInf]]]
+    // «T:WPA;S:nombre;P:clave;H:true;;» con «\\» como escape. Nunca se conecta sin preguntar.
+    function deQr(t) { const c = {}; let a = ""; for (let i = 0; i < t.length; i++) { if (t[i] === "\\") a += t[++i] || ""; else if (t[i] === ";") { if (a[1] === ":") c[a[0].toUpperCase()] = a.slice(2); a = "" } else a += t[i] }
+        if (!c.S) { avisar("Ese código no trae una red válida."); return }
+        abrir(cWifi); const w = (c.T || "").toUpperCase(); preguntar({ titulo: "¿Conectarse a " + c.S + "?", texto: !c.P ? "La red no tiene contraseña: otras personas podrían ver lo que envíes." : "La contraseña viene en el código.", aceptar: "Conectar", hacer: () => nucleo.orden({ o: "conectar", ssid: c.S, clave: c.P || "", seguridad: !c.P || w === "NOPASS" ? "" : w === "SAE" ? "sae" : "psk", oculta: c.H === "true" }) }) }
     function ir(k) {
         if (!k) return
         if (k.startsWith("app=")) { abrir(cUna, { ide: k.slice(4) }); nucleo.orden({ o: "app_info", id: k.slice(4) }); return }
+        if (/^wifi:/i.test(k)) { deQr(k.slice(5)); return }
         for (const g of secciones) for (const s of g) if (s[0] === k) { abrir(s[4]); return }
     }
     Component { id: cWifi; Wifi { app: v } } Component { id: cBt; Bluetooth { app: v } } Component { id: cSim; Sim { app: v } } Component { id: cComp; Compartir { app: v } }
