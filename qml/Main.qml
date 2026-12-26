@@ -43,10 +43,13 @@ Ventana {
         abrir(cWifi); const w = (c.T || "").toUpperCase(); preguntar({ titulo: "¿Conectarse a " + c.S + "?", texto: !c.P ? "La red no tiene contraseña: otras personas podrían ver lo que envíes." : "La contraseña viene en el código.", aceptar: "Conectar", hacer: () => nucleo.orden({ o: "conectar", ssid: c.S, clave: c.P || "", seguridad: !c.P || w === "NOPASS" ? "" : w === "SAE" ? "sae" : "psk", oculta: c.H === "true" }) }) }
     function ir(k) {
         if (!k) return
+        if (k === "bienvenida") { pila0(); return }
         if (k.startsWith("app=")) { abrir(cUna, { ide: k.slice(4) }); nucleo.orden({ o: "app_info", id: k.slice(4) }); return }
         if (/^wifi:/i.test(k)) { deQr(k.slice(5)); return }
         for (const g of secciones) for (const s of g) if (s[0] === k) { abrir(s[4]); return }
     }
+    function pila0() { abrir(cBien) }
+    Component { id: cBien; Bienvenida { app: v } }
     Component { id: cWifi; Wifi { app: v } } Component { id: cBt; Bluetooth { app: v } } Component { id: cSim; Sim { app: v } } Component { id: cComp; Compartir { app: v } }
     Component { id: cPant; Pantalla { app: v } } Component { id: cSon; Sonido { app: v } } Component { id: cBat; Bateria { app: v } }
     Component { id: cApa; Apariencia { app: v } } Component { id: cIni; Inicial { app: v } } Component { id: cAcc; Accesibilidad { app: v } }

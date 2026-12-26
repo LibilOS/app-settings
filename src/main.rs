@@ -95,6 +95,7 @@ fn main() {
             "imagenes" => sistema::imagenes(),
             "actualizar_estado" => sistema::actualizar("Estado"),
             "actualizar_buscar" => aparte(|| sistema::actualizar("Buscar")),
+            "actualizar_deshacer" => aparte(|| sistema::actualizar("Deshacer")),
             "actualizar" => aparte(|| sistema::actualizar("Actualizar")),
             // Bloqueo
             "clave" => aparte({ let x = v["v"].clone(); move || { let r = red::clave(x)?; emitir(json!({"t": "clave", "v": r})); Ok(()) } }),
