@@ -1,0 +1,14 @@
+Source: libilos-settings
+Section: misc
+Priority: optional
+Maintainer: LibilOS <libilos@localhost>
+Build-Depends: debhelper-compat (= 13), cargo, libsqlite3-dev, pkg-config
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+
+Package: libilos-settings
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libilos-kit (>= 0.1.0), libilos-shell (>= 0.5.0), pulseaudio-utils, gnupg
+Recommends: libilos-session, network-manager, bluez, modemmanager, libilos-paquetes
+Description: Ajustes de LibilOS
+ Redes, pantalla, sonido, batería, seguridad e información del teléfono.

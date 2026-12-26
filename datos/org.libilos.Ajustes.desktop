@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Ajustes
+Comment=Redes, pantalla, sonido, batería, seguridad e información del teléfono.
+Exec=libilos-app /usr/share/libilos/apps/settings %U
+Icon=org.libilos.Ajustes
+Terminal=false
+StartupWMClass=org.libilos.Ajustes
+Categories=Settings;
+X-LibilOS-Trazo=M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h9M17 17h3M15 15v4
+X-LibilOS-Color=cielo
+Actions=wifi;bluetooth;bateria;
+
+[Desktop Action wifi]
+Name=Wi-Fi
+Exec=libilos-app /usr/share/libilos/apps/settings wifi
+
+[Desktop Action bluetooth]
+Name=Bluetooth
+Exec=libilos-app /usr/share/libilos/apps/settings bluetooth
+
+[Desktop Action bateria]
+Name=Batería
+Exec=libilos-app /usr/share/libilos/apps/settings bateria

@@ -1,0 +1,12 @@
+import QtQuick
+import Libilos
+Pagina { id: p; property var app; titulo: "Fecha y hora"; readonly property var f: app.fechas; property var ahora: new Date(); Component.onCompleted: nucleo.orden({ o: "fecha" })
+    Timer { interval: 1000; repeat: true; running: true; onTriggered: p.ahora = new Date() }
+    Texto { text: Fecha.hora(p.ahora); t: 54; font.weight: Font.Bold } Texto { text: Fecha.mayus(Fecha.dia(p.ahora)); t: 18; color: Tema.suave }
+    Grupo { Fila { titulo: "Hora automática"; detalle: p.f.auto ? (p.f.ajustada ? "Ajustada por Internet" : "Se ajustará al conectarse") : "Puesta a mano"; interruptor: true; valor: !!p.f.auto; onToque: nucleo.orden({ o: "hora_auto", v: !p.f.auto }) }
+        Fila { visible: !p.f.auto; height: visible ? 66 : 0; titulo: "Poner la hora"; flecha: true; onToque: p.app.preguntar({ titulo: "Fecha y hora", texto: "Escríbela así: 2026-12-26 14:30", campo: { valor: Qt.formatDateTime(p.ahora, "yyyy-MM-dd HH:mm"), pista: "Fecha y hora" }, aceptar: "Guardar", hacer: x => { const d = new Date(x.trim().replace(" ", "T")); if (isNaN(d)) p.app.avisar("Esa fecha no es válida."); else nucleo.orden({ o: "hora", v: Math.round(d.getTime() / 1000) }) } }) }
+        Fila { titulo: "Zona horaria"; fin: (p.f.zona || "").split("/").pop().replace(/_/g, " "); flecha: true; onToque: p.app.abrir(cZona) } Fila { titulo: "Formato de 12 horas"; interruptor: true; valor: Tema.h12; onToque: p.app.poner("h12", valor ? "no" : "si") } }
+    Component { id: cZona; Pagina { id: z; titulo: "Zona horaria"; libre: true; property var l: []; Component.onCompleted: nucleo.orden({ o: "zonas" }); Connections { target: nucleo; function onEvento(m) { if (m.t === "zonas") z.l = m.v } }
+        cuerpo: [Campo { id: q; x: 16; width: parent.width - 32; pista: "Buscar ciudad"; icono: Iconos.buscar }, ListView { anchors { top: q.bottom; topMargin: 10; bottom: parent.bottom; left: parent.left; right: parent.right } clip: true; boundsBehavior: Flickable.StopAtBounds; model: z.l.filter(x => p.app.llano(x.replace(/_/g, " ")).includes(p.app.llano(q.valor.trim())))
+            delegate: Fila { required property string modelData; width: ListView.view.width; titulo: modelData.split("/").pop().replace(/_/g, " "); detalle: modelData.split("/").slice(0, -1).join(", ").replace(/_/g, " "); fin: modelData === p.f.zona ? "✓" : ""; onToque: { nucleo.orden({ o: "zona", v: modelData }); p.app.atras() } } }] } }
+}

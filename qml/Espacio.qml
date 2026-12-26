@@ -1,0 +1,13 @@
+import QtQuick
+import Libilos
+Pagina { id: p; property var app; titulo: "Almacenamiento"; readonly property var e: app.espacio; Component.onCompleted: nucleo.orden({ o: "espacio" })
+    readonly property var colores: ["#F5B82E", "#B8324F", "#4C74DE", "#1F7A5C", "#A9C6F5", "#8E6BC9"]
+    readonly property real total: e && e.disco ? e.disco[1] : 1; readonly property real usado: e && e.disco ? e.disco[0] : 0; readonly property real suma: e ? e.v.reduce((s, x) => s + x.b, 0) : 0
+    Texto { visible: !p.e; text: "Midiendo" }
+    Pieza { visible: !!p.e; width: parent.width; height: ce.height + 40; r: 32; Column { id: ce; x: 20; y: 20; width: parent.width - 40; spacing: 12
+        Texto { width: parent.width; text: Fecha.tamano(p.total - p.usado) + " libres"; t: 32; font.weight: Font.Bold } Texto { text: Fecha.tamano(p.usado) + " usados de " + Fecha.tamano(p.total); t: 16; color: Tema.suave }
+        Rectangle { width: parent.width; height: 26; radius: 9; color: Tema.campo; clip: true; Row { Repeater { model: p.e ? p.e.v.concat([{ n: "Sistema", b: Math.max(0, p.usado - p.suma) }]) : []; Rectangle { required property var modelData; required property int index; height: 26; width: ce.width * modelData.b / p.total; color: index < p.colores.length ? p.colores[index] : Tema.suave } } } } } }
+    Grupo { visible: !!p.e; Repeater { model: p.e ? p.e.v.concat([{ n: "Sistema y apps", b: Math.max(0, p.usado - p.suma) }]) : []; Item { required property var modelData; required property int index; width: parent.width; height: 60; Pieza { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; r: 8; color: parent.index < p.colores.length ? p.colores[parent.index] : Tema.suave } Texto { x: 56; anchors.verticalCenter: parent.verticalCenter; text: modelData.n; font.weight: Font.DemiBold } Texto { anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } text: Fecha.tamano(modelData.b); t: 16; color: Tema.suave } Toque { enabled: !!modelData.ruta; onToque: sistema.lanzar("org.libilos.Archivos.desktop", ["file://" + encodeURI(modelData.ruta)]) } } } }
+    Boton { visible: !!p.e && p.e.temporal > 100000; width: parent.width; texto: "Liberar " + (p.e ? Fecha.tamano(p.e.temporal) : ""); onToque: nucleo.orden({ o: "liberar" }) } Nota { visible: !!p.e && p.e.temporal > 100000; text: "Son archivos temporales que las apps vuelven a crear. No borra fotos, mensajes ni documentos." }
+    Boton { visible: !!p.e && p.e.papelera > 0; width: parent.width; texto: "Revisar la papelera, " + (p.e ? Fecha.tamano(p.e.papelera) : ""); color: Tema.campo; tinta: Tema.texto; onToque: sistema.lanzar("org.libilos.Archivos.desktop", ["papelera"]) }
+}

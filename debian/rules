@@ -1,0 +1,19 @@
+#!/usr/bin/make -f
+export CARGO_TARGET_DIR ?= $(CURDIR)/target
+%:
+	dh $@
+override_dh_auto_configure:
+override_dh_auto_clean:
+override_dh_auto_build:
+	cargo build --release --locked
+override_dh_auto_test:
+	cargo test --release --locked
+override_dh_auto_install:
+	install -d debian/libilos-settings/usr/share/libilos/apps/settings
+	cp -r app.json qml debian/libilos-settings/usr/share/libilos/apps/settings/
+	install -D -m644 datos/org.libilos.Ajustes.desktop debian/libilos-settings/usr/share/applications/org.libilos.Ajustes.desktop
+	install -D -m644 datos/org.libilos.Ajustes.svg debian/libilos-settings/usr/share/icons/hicolor/scalable/apps/org.libilos.Ajustes.svg
+	install -D -m755 -t debian/libilos-settings/usr/lib/libilos $(CARGO_TARGET_DIR)/release/libilos-settings-nucleo
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym
+override_dh_installsystemduser:

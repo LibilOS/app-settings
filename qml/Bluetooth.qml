@@ -1,0 +1,23 @@
+import QtQuick
+import Libilos
+Pagina { id: p; property var app; titulo: "Bluetooth"
+    readonly property var b: app.red.bt || ({})
+    readonly property var lista: b.lista || []
+    readonly property var dibujos: ({ audifonos: "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z", bocina: "M7 3h10v18H7zM12 7h.01M12 12.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z", reloj: "M8 7h8v10H8zM9.500 7l.5-4h4l.5 4M9.500 17l.5 4h4l.5-4", teclado: "M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14.500h10", raton: "M12 3a5 5 0 0 0-5 5v8a5 5 0 0 0 10 0V8a5 5 0 0 0-5-5zM12 7v3", auto: "M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2", telefono: "M8 3h8v18H8zM11 18h2", computadora: "M4 5h16v11H4zM2 19h20", control: "M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5.500 1.500h-7A3 3 0 0 1 3 14v-2a4 4 0 0 1 4-4zM7 11v3M5.500 12.500h3M16 12h.01", tele: "M3 5h18v12H3zM8 20h8" })
+    readonly property var nombres: ({ audifonos: "Audífonos", bocina: "Bocina", reloj: "Reloj", teclado: "Teclado", raton: "Ratón", auto: "Auto", telefono: "Teléfono", computadora: "Computadora", control: "Control de juego", tele: "Televisión" })
+    Component.onCompleted: if (b.v) nucleo.orden({ o: "bt_buscar", v: true })
+    Component.onDestruction: nucleo.orden({ o: "bt_buscar", v: false })
+    function detalle(d) { return (app.btRuta === d.ruta && app.btPaso ? ({ vinculando: "Vinculando", conectando: "Conectando" })[app.btPaso] : d.conectado ? "Conectado" : d.vinculado ? "Sin conectar" : nombres[d.tipo] || "") + (d.bateria !== null && d.bateria !== undefined ? ", batería " + d.bateria + " %" : "") }
+    Texto { visible: p.b.hay === false; width: parent.width; text: "Este equipo no tiene Bluetooth disponible ahora." }
+    Grupo { visible: p.b.hay !== false; Fila { titulo: "Bluetooth"; icono: Tema.trazo("bt"); interruptor: true; valor: !!p.b.v; onToque: { nucleo.orden({ o: "bt", v: !p.b.v }); if (!p.b.v) tras.restart() } }
+        Fila { visible: !!p.b.v; height: visible ? 66 : 0; titulo: "Nombre de este teléfono"; fin: p.b.nombre || ""; flecha: true; onToque: p.app.preguntar({ titulo: "Nombre del teléfono", texto: "Así lo verán otros aparatos.", campo: { valor: p.b.nombre, pista: "Nombre" }, aceptar: "Guardar", hacer: x => { if (x.trim()) nucleo.orden({ o: "bt_nombre", ruta: "", nombre: x.trim() }) } }) } }
+    Timer { id: tras; interval: 1500; onTriggered: nucleo.orden({ o: "bt_buscar", v: true }) }
+    Rotulo { visible: !!p.b.v && p.lista.some(d => d.vinculado); text: "Tus aparatos" }
+    Grupo { visible: !!p.b.v && p.lista.some(d => d.vinculado); Repeater { model: p.lista.filter(d => d.vinculado); Fila { required property var modelData; titulo: modelData.nombre; detalle: p.detalle(modelData); icono: p.dibujos[modelData.tipo] || Tema.trazo("bt"); flecha: true; onToque: nucleo.orden({ o: "bt_conectar", ruta: modelData.ruta, v: !modelData.conectado }); onLarga: p.opciones(modelData)
+        MouseArea { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 56; onClicked: p.opciones(modelData) } } } }
+    function opciones(d) { app.preguntar({ titulo: d.nombre, texto: nombres[d.tipo] || "", opciones: [{ n: d.conectado ? "Desconectar" : "Conectar", i: Tema.trazo("bt"), f: () => nucleo.orden({ o: "bt_conectar", ruta: d.ruta, v: !d.conectado }) }, { n: "Cambiar nombre", i: Iconos.editar, f: () => app.preguntar({ titulo: "Nombre", campo: { valor: d.nombre, pista: "Nombre" }, aceptar: "Guardar", hacer: x => { if (x.trim()) nucleo.orden({ o: "bt_nombre", ruta: d.ruta, nombre: x.trim() }) } }) }, { n: "Olvidar", i: Iconos.borrar, f: () => app.preguntar({ titulo: "¿Olvidar " + d.nombre + "?", texto: "Tendrás que vincularlo de nuevo para usarlo.", aceptar: "Olvidar", peligro: true, hacer: () => nucleo.orden({ o: "bt_olvidar", ruta: d.ruta }) }) }] }) }
+    Rotulo { visible: !!p.b.v; text: p.b.buscando ? "Buscando aparatos cercanos" : "Aparatos cercanos" }
+    Grupo { visible: !!p.b.v && p.lista.some(d => !d.vinculado); Repeater { model: p.lista.filter(d => !d.vinculado); Fila { required property var modelData; titulo: modelData.nombre; detalle: p.detalle(modelData); icono: p.dibujos[modelData.tipo] || Tema.trazo("bt"); onToque: nucleo.orden({ o: "bt_vincular", ruta: modelData.ruta }) } } }
+    Nota { visible: !!p.b.v && !p.lista.some(d => !d.vinculado); text: "Pon el otro aparato en modo de vinculación. Mientras esta página esté abierta, tu teléfono será visible." }
+    Boton { visible: !!p.b.v && !p.b.buscando; width: parent.width; texto: "Buscar de nuevo"; color: Tema.campo; tinta: Tema.texto; onToque: nucleo.orden({ o: "bt_buscar", v: true }) }
+}
