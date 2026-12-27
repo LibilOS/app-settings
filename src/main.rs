@@ -2,6 +2,7 @@
 mod bt;
 mod copias;
 mod equipo;
+mod ip;
 mod red;
 mod sim;
 mod sistema;
@@ -85,6 +86,8 @@ fn main() {
             "conectar" => { let (n, c, g, h) = (s("ssid"), s("clave"), s("seguridad"), b("oculta")); aparte(move || red::conectar(&n, &c, &g, h)) }
             "olvidar" => red::olvidar(&s("ruta")),
             "auto" => red::automatica(&s("ruta"), b("v")),
+            "ip" => { let r = s("ruta"); aparte(move || ip::publicar(&r)) }
+            "ip_poner" => { let (r, f, i, m, p) = (s("ruta"), b("fija"), s("ip"), s("mascara"), s("puerta")); let d: Vec<String> = v["dns"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect(); aparte(move || ip::poner(&r, f, &i, &m, &p, &d)) }
             "secreto" => { let (r, c) = (s("ruta"), s("clave")); aparte(move || red::secreto(&r, &c)) }
             "compartir_leer" => red::compartida(),
             "compartir_poner" => red::poner_compartida(&s("nombre"), &s("clave")),

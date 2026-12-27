@@ -3,11 +3,11 @@ use libilos_kit::{aviso, bus::{self, *}, e, emitir, explicar, json, zbus::{block
 use std::{collections::HashMap, io::{BufRead, BufReader, Read, Write}, os::unix::net::UnixStream, thread::sleep, time::Duration};
 
 pub const NM: &str = "org.freedesktop.NetworkManager";
-const RUTA: &str = "/org/freedesktop/NetworkManager";
-const UNA: &str = "org.freedesktop.NetworkManager.Settings.Connection";
-const APARATO: &str = "org.freedesktop.NetworkManager.Device.Wireless";
+pub const RUTA: &str = "/org/freedesktop/NetworkManager";
+pub const UNA: &str = "org.freedesktop.NetworkManager.Settings.Connection";
+pub const APARATO: &str = "org.freedesktop.NetworkManager.Device.Wireless";
 const COMPARTIDA: &str = "libilos-compartir";
-type Red = HashMap<String, Props>;
+pub type Red = HashMap<String, Props>;
 
 /// Pregunta al servicio del bloqueo.
 pub fn clave(v: Value) -> R<Value> {
@@ -98,7 +98,7 @@ pub fn publicar_guardadas() -> R {
     emitir(json!({"t": "guardadas", "v": l}));
     Ok(())
 }
-fn ob(p: &str) -> R<ObjectPath<'static>> {
+pub fn ob(p: &str) -> R<ObjectPath<'static>> {
     ObjectPath::try_from(p.to_string()).map_err(e)
 }
 fn borrar(c: &Connection, r: &str) -> R {
@@ -114,7 +114,7 @@ pub fn olvidar(r: &str) -> R {
     publicar_guardadas()
 }
 /// Cambia una red guardada sin perder su contraseña: el sistema la quita al leer y hay que devolverla.
-fn cambiar(c: &Connection, r: &str, f: impl FnOnce(&mut Red)) -> R {
+pub fn cambiar(c: &Connection, r: &str, f: impl FnOnce(&mut Red)) -> R {
     let p = proxy(c, NM, r, UNA)?;
     let mut s: Red = p.call("GetSettings", &()).map_err(e)?;
     if s.contains_key("802-11-wireless-security") {
@@ -126,7 +126,7 @@ fn cambiar(c: &Connection, r: &str, f: impl FnOnce(&mut Red)) -> R {
     f(&mut s);
     p.call::<_, _, ()>("Update", &(s,)).map_err(e)
 }
-fn val(v: V<'_>) -> OwnedValue {
+pub fn val(v: V<'_>) -> OwnedValue {
     v.try_into().expect("sin descriptores")
 }
 pub fn automatica(r: &str, v: bool) -> R {
@@ -180,7 +180,7 @@ pub fn conectar(n: &str, k: &str, seg: &str, oculta: bool) -> R {
     }
     publicar_guardadas()
 }
-fn esperar(c: &Connection, a: &str, vueltas: u32) -> bool {
+pub fn esperar(c: &Connection, a: &str, vueltas: u32) -> bool {
     for _ in 0..vueltas {
         sleep(Duration::from_millis(500));
         match props(c, NM, a, "org.freedesktop.NetworkManager.Connection.Active").map(|p| u32_(&p, "State")) {

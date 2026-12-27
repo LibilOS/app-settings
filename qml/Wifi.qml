@@ -32,6 +32,7 @@ Pagina { id: p; property var app; titulo: "Wi-Fi"
         function pedir(x) { if (!p.app.candado.tipo) { nucleo.orden({ o: "secreto", ruta: ruta, clave: "" }); return } const pin = p.app.candado.tipo === "pin"; p.app.preguntar({ titulo: pin ? "Tu PIN" : "Tu contraseña", texto: x || "Para mostrar la contraseña de esta red.", campo: { pista: pin ? "PIN del teléfono" : "Contraseña del teléfono", secreto: true, clase: pin ? Qt.ImhDigitsOnly : 0 }, aceptar: "Mostrar", hacer: c => nucleo.orden({ o: "secreto", ruta: ruta, clave: c }) }) }
         Grupo { Fila { titulo: "Estado"; fin: u.r.activa ? "Conectado" : "Sin conectar" } Fila { titulo: "Seguridad"; fin: ({ psk: "WPA2", sae: "WPA3", empresa: "Con usuario", wep: "WEP, insegura" })[u.r.seguridad] || "Ninguna" }
             Fila { titulo: "Conectar sin preguntar"; interruptor: true; valor: !!u.r.auto; onToque: nucleo.orden({ o: "auto", ruta: u.ruta, v: !u.r.auto }) } }
+        DatosRed { app: p.app; ruta: u.ruta }
         Boton { visible: !u.s; width: parent.width; texto: u.r.seguridad ? "Ver contraseña y código QR" : "Ver código QR"; onToque: u.pedir("") }
         Pieza { visible: !!u.s; width: parent.width; height: cs.height + 36; Column { id: cs; x: 18; y: 18; width: parent.width - 36; spacing: 14
             Codigo { width: Math.min(parent.width, 280); anchors.horizontalCenter: parent.horizontalCenter; filas: u.s ? u.s.qr : [] }
