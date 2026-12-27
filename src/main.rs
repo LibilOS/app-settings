@@ -1,6 +1,7 @@
 //! Núcleo de Ajustes. Cada módulo atiende una parte del sistema; aquí solo se reparten las órdenes.
 mod bt;
 mod copias;
+mod deteccion;
 mod equipo;
 mod ip;
 mod red;

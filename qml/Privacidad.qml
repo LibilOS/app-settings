@@ -1,6 +1,8 @@
 import QtQuick
 import Libilos
 Pagina { id: p; property var app; titulo: "Privacidad"; Component.onCompleted: nucleo.orden({ o: "apps" })
+    // Otra app pudo pedir un permiso mientras tanto.
+    Connections { target: p.app; function onActiveChanged() { if (p.app.active) nucleo.orden({ o: "apps" }) } }
     readonly property var clases: [["ubicacion", "Ubicación", Iconos.lugar], ["camara", "Cámara", Iconos.camara], ["microfono", "Micrófono", Iconos.micro], ["contactos", "Contactos", Iconos.persona]]
     function dado(a, k) { return a.dados && a.dados[k] === true }
     Grupo { Fila { titulo: "Ubicación"; detalle: valor ? "Solo la usan las apps con permiso" : "Apagada, ninguna app puede saber dónde estás"; icono: Iconos.lugar; interruptor: true; valor: !!p.app.pref("ubicacion", false); onToque: p.app.poner("ubicacion", !valor) }
