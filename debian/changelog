@@ -1,3 +1,9 @@
+libilos-settings (0.1.3) trixie; urgency=medium
+
+  * Código QR de Wi-Fi: enciende el Wi-Fi si hace falta, distingue WPA3 y avisa cuando la red no está cerca.
+
+ -- LibilOS <libilos@localhost>  Sun, 27 Dec 2026 02:30:00 -0600
+
 libilos-settings (0.1.2) trixie; urgency=medium
 
   * NFC: página con su interruptor, solo si el teléfono lo tiene.

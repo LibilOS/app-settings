@@ -191,9 +191,44 @@ fn esperar(c: &Connection, a: &str, vueltas: u32) -> bool {
     }
     false
 }
+/// Enciende el Wi-Fi si estaba apagado y espera a ver la red. Devuelve la seguridad que anuncia, o nada si no está cerca.
+fn acercar(c: &Connection, d: &str, n: &str, oculta: bool) -> R<Option<&'static str>> {
+    let hay = || {
+        let aps: Vec<OwnedObjectPath> = proxy(c, NM, d, APARATO).and_then(|p| p.call("GetAllAccessPoints", &()).map_err(e)).unwrap_or_default();
+        aps.iter().filter_map(|a| props(c, NM, a, "org.freedesktop.NetworkManager.AccessPoint").ok()).find(|p| bytes(p, "Ssid") == n).map(|p| seguridad(&p))
+    };
+    // Una red oculta no se anuncia: basta con dar tiempo a que el Wi-Fi esté listo.
+    let mut vueltas = if oculta { 2 } else { 24 };
+    if !si(&props(c, NM, RUTA, NM)?, "WirelessEnabled") {
+        encender(true)?;
+        vueltas = vueltas.max(10);
+    } else if let Some(s) = hay() {
+        return Ok(Some(s));
+    }
+    for i in 0..vueltas {
+        // Recién encendido tarda en aceptar la búsqueda; se vuelve a pedir.
+        if i % 6 == 0 {
+            let _ = proxy(c, NM, d, APARATO)?.call::<_, _, ()>("RequestScan", &(HashMap::<&str, V>::new(),));
+        }
+        sleep(Duration::from_millis(500));
+        if let Some(s) = hay() {
+            return Ok(Some(s));
+        }
+    }
+    Ok(None)
+}
+/// Los códigos dicen «WPA» también para las redes que solo aceptan WPA3.
+fn elegir<'a>(pedida: &'a str, vista: Option<&'a str>) -> &'a str {
+    if (pedida, vista) == ("psk", Some("sae")) { "sae" } else { pedida }
+}
 fn intentar(n: &str, k: &str, seg: &str, oculta: bool) -> R {
     let c = bus::sistema()?;
-    let d = ob(&aparato(&c).ok_or("No se encontró el Wi-Fi del equipo.")?)?;
+    let a = aparato(&c).ok_or("No se encontró el Wi-Fi del equipo.")?;
+    let vista = acercar(&c, &a, n, oculta)?;
+    if vista.is_none() && !oculta {
+        return Err("No se ve esa red desde aquí. Acércate e inténtalo de nuevo.".into());
+    }
+    let (d, seg) = (ob(&a)?, elegir(seg, vista));
     let nm = proxy(&c, NM, RUTA, NM)?;
     let previa = guardadas(&c).into_iter().find(|x| bytes(&x.1["802-11-wireless"], "ssid") == n).map(|x| x.0);
     let (a, nueva) = if let (Some(p), true) = (&previa, k.is_empty()) {
@@ -290,6 +325,14 @@ pub fn compartir(v: bool) -> R {
 }
 #[cfg(test)]
 mod pruebas {
+    #[test]
+    fn wpa3_si_la_red_solo_acepta_esa() {
+        assert_eq!(super::elegir("psk", Some("sae")), "sae");
+        assert_eq!(super::elegir("psk", Some("psk")), "psk");
+        assert_eq!(super::elegir("sae", None), "sae");
+        // Una red abierta con el mismo nombre no rebaja la seguridad pedida.
+        assert_eq!(super::elegir("psk", Some("")), "psk");
+    }
     #[test]
     fn el_qr_protege_los_signos() {
         assert_eq!(super::texto_qr("Mi;red", "a:b\\c", false), "WIFI:T:WPA;S:Mi\\;red;P:a\\:b\\\\c;;");
