@@ -71,6 +71,8 @@ fn main() {
     let mut filas = Filas::nuevas();
     let z = &filas;
     hilo(red::vigilar);
+    // No depende de la red: el chip está o no está.
+    hilo(|| emitir(json!({"t": "nfc", "v": std::fs::read_dir(std::env::var("LIBILOS_NFC").unwrap_or("/sys/class/nfc".into())).is_ok_and(|mut d| d.next().is_some())})));
     servir(|o, v| {
         let s = |k: &str| v[k].as_str().unwrap_or_default().to_string();
         let b = |k: &str| v[k].as_bool().unwrap_or(false);

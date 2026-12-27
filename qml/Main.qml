@@ -5,12 +5,13 @@ Ventana {
     id: v
     property var red: ({ bt: {} }); property var redes: []; property var guardadas: []; property bool buscando: false; property var conexion: ({}); property var compartida: null
     property var sims: []; property var datos: ({}); property var bat: ({}); property var info: null; property var apps: []; property var fechas: ({}); property var espacio: null; property var sonido: ({ tonos: [] }); property real brillo: 50; property string btPaso: ""; property string btRuta: ""
-    property var candado: ({ tipo: "" })
+    property var candado: ({ tipo: "" }); property bool hayNfc: false
     function pref(k, d) { const x = Tema.a[k]; return x === undefined || x === null ? d : x }
     function poner(k, x) { const o = {}; o[k] = x; Tema.cargar(Object.assign({}, Tema.a, o)); nucleo.orden({ o: "poner", v: o }) }
     function clave(o) { nucleo.orden({ o: "clave", v: o }) }
     Connections { target: nucleo; function onEvento(m) { switch (m.t) {
         case "red": v.red = m.v; break
+        case "nfc": v.hayNfc = m.v; break
         case "redes": v.redes = m.v; v.buscando = m.buscando; break
         case "guardadas": v.guardadas = m.v; break
         case "conexion": v.conexion = m; if (m.estado === "lista") v.avisar("Conectado a " + m.ssid); break
@@ -31,7 +32,8 @@ Ventana {
     } } }
     readonly property var secciones: [
         [["wifi", "Wi-Fi", Tema.trazo("wifi"), "redes internet contraseña qr", cWifi, () => !v.red.hay ? "" : v.red.wifi ? v.red.ssid || "Sin conectar" : "Apagado"], ["bluetooth", "Bluetooth", Tema.trazo("bt"), "audifonos reloj vincular", cBt, () => !v.red.bt.hay ? "" : v.red.bt.v ? "Encendido" : "Apagado"],
-         ["sim", "SIM y datos móviles", Tema.trazo("datos"), "operador apn roaming itinerancia pin", cSim, () => v.sims.length && v.sims[0].operador || ""], ["compartir", "Compartir red", "M12 13.5a1.5 1.5 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM8.5 15.500a5 5 0 1 1 7 0M5.800 18.200a8.800 8.800 0 1 1 12.400 0", "punto de acceso hotspot", cComp, () => v.red.compartiendo ? "Encendido" : ""]],
+         ["sim", "SIM y datos móviles", Tema.trazo("datos"), "operador apn roaming itinerancia pin", cSim, () => v.sims.length && v.sims[0].operador || ""], ["compartir", "Compartir red", "M12 13.5a1.5 1.5 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM8.5 15.500a5 5 0 1 1 7 0M5.800 18.200a8.800 8.800 0 1 1 12.400 0", "punto de acceso hotspot", cComp, () => v.red.compartiendo ? "Encendido" : ""],
+         ...(v.hayNfc ? [["nfc", "NFC", Iconos.nfc, "etiquetas tarjetas acercar", cNfc, () => v.pref("nfc", false) ? "Encendido" : "Apagado"]] : [])],
         [["pantalla", "Pantalla", Tema.trazo("Pantalla"), "brillo reposo luz calida", cPant], ["sonido", "Sonido y vibración", Tema.trazo("Sonido y vibración"), "volumen tono timbre", cSon], ["bateria", "Batería", Tema.trazo("Batería"), "carga vida uso ahorro", cBat, () => v.bat.nivel !== undefined && v.bat.nivel !== null ? v.bat.nivel + " %" : ""]],
         [["apariencia", "Apariencia", Tema.trazo("Apariencia"), "tema color fondo oscuro iconos", cApa], ["inicio", "Inicio y panel", Iconos.rejilla, "recientes bloqueo reloj atajos widgets", cIni], ["accesibilidad", "Accesibilidad", Iconos.persona, "letra texto contraste", cAcc]],
         [["bloqueo", "Bloqueo y seguridad", Tema.trazo("Bloqueo y seguridad"), "pin contraseña", cBlo], ["avisos", "Notificaciones", Tema.trazo("Notificaciones"), "avisos no molestar", cAvi], ["privacidad", "Privacidad", Iconos.ojo, "permisos ubicacion camara microfono", cPri]],
@@ -44,13 +46,14 @@ Ventana {
     function ir(k) {
         if (!k) return
         if (k === "bienvenida") { pila0(); return }
+        if (k === "nfc") { abrir(cNfc); return }
         if (k.startsWith("app=")) { abrir(cUna, { ide: k.slice(4) }); nucleo.orden({ o: "app_info", id: k.slice(4) }); return }
         if (/^wifi:/i.test(k)) { deQr(k.slice(5)); return }
         for (const g of secciones) for (const s of g) if (s[0] === k) { abrir(s[4]); return }
     }
     function pila0() { abrir(cBien) }
     Component { id: cBien; Bienvenida { app: v } }
-    Component { id: cWifi; Wifi { app: v } } Component { id: cBt; Bluetooth { app: v } } Component { id: cSim; Sim { app: v } } Component { id: cComp; Compartir { app: v } }
+    Component { id: cWifi; Wifi { app: v } } Component { id: cBt; Bluetooth { app: v } } Component { id: cSim; Sim { app: v } } Component { id: cComp; Compartir { app: v } } Component { id: cNfc; Nfc { app: v } }
     Component { id: cPant; Pantalla { app: v } } Component { id: cSon; Sonido { app: v } } Component { id: cBat; Bateria { app: v } }
     Component { id: cApa; Apariencia { app: v } } Component { id: cIni; Inicial { app: v } } Component { id: cAcc; Accesibilidad { app: v } }
     Component { id: cBlo; Bloqueo { app: v } } Component { id: cAvi; Avisos { app: v } } Component { id: cPri; Privacidad { app: v } }
