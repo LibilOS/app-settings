@@ -1,3 +1,10 @@
+libilos-settings (0.1.5) trixie; urgency=medium
+
+  * SIM: ranura correcta, elegir cuál usar si hay dos y tipos de red sin repetir.
+  * Operador: datos de la red móvil, elegir la red a mano y volver a la configuración automática.
+
+ -- LibilOS <libilos@localhost>  Sun, 27 Dec 2026 04:30:00 -0600
+
 libilos-settings (0.1.4) trixie; urgency=medium
 
   * Wi-Fi: datos de la conexión y dirección IP automática o fija. Si la dirección no sirve, la red vuelve a quedar como estaba.

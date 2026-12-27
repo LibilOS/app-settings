@@ -106,6 +106,9 @@ fn main() {
             "viaje" => { let m = json!({"o": "viaje", "v": b("v")}); z.pon(SIM, move || sim::servicio(m).map(|_| sim::publicar())) }
             "apn" => { let m = json!({"o": "apn", "apn": s("apn"), "usuario": s("usuario"), "clave": s("clave")}); z.pon(SIM, move || sim::servicio(m).map(|_| sim::publicar())) }
             "sim_pin" => { let (r, q, p, n) = (s("ruta"), s("que"), s("pin"), s("nuevo")); z.pon(SIM, move || sim::pin(&r, &q, &p, &n)) }
+            "operadores" => { let r = s("ruta"); aparte(move || sim::buscar(&r)) }
+            "registrar" => { let (r, x) = (s("ruta"), s("codigo")); aparte(move || sim::registrar(&r, &x)) }
+            "sim_ranura" => { let (r, x) = (s("ruta"), v["v"].as_u64().unwrap_or(1) as u32); aparte(move || sim::ranura(&r, x)) }
             "sim_red" => { let (r, x) = (s("ruta"), s("v")); z.pon(SIM, move || sim::red(&r, &x)) }
             // Sonido y pantalla
             "sonido" => sistema::sonido(),
