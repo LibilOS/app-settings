@@ -1,3 +1,9 @@
+libilos-settings (0.1.7) trixie; urgency=medium
+
+  * Privacidad: usar Wi-Fi y redes móviles para la ubicación, apagado de fábrica.
+
+ -- LibilOS <libilos@localhost>  Sun, 27 Dec 2026 06:00:00 -0600
+
 libilos-settings (0.1.6) trixie; urgency=medium
 
   * SIM: la ranura se reconoce por la tarjeta, no por lo que dice el módem.
