@@ -56,9 +56,13 @@ pub fn nombre_modo(m: u32) -> String {
     let l: Vec<&str> = [(32, "5G"), (16, "4G"), (8, "3G"), (4, "2G")].iter().filter(|x| m & x.0 != 0).map(|x| x.1).collect();
     match l.as_slice() { [] => "Automático".into(), [u] => format!("Solo {u}"), [a @ .., u] => format!("{} y {u}", a.join(", ")) }
 }
-/// Dónde está la tarjeta que se usa. El módem de este teléfono dice «2» con la tarjeta en la primera: manda la tarjeta.
-fn en_uso(ranuras: &[OwnedObjectPath], sim: &str, dice: u32) -> u32 {
-    ranuras.iter().position(|x| x.len() > 1 && x.as_str() == sim).map_or(dice, |x| x as u32 + 1)
+/// Dónde está la tarjeta que se usa: (ranura, identificador) de las ocupadas. El módem de este teléfono dice «2» con la
+/// tarjeta en la primera y la describe con dos objetos distintos; por eso se comparan los identificadores.
+fn en_uso(ocupadas: &[(u32, String)], id: &str, dice: u32) -> u32 {
+    match ocupadas {
+        [una] => una.0,
+        l => l.iter().find(|x| !id.is_empty() && x.1 == id).map_or(dice, |x| x.0),
+    }
 }
 pub fn publicar() {
     let datos = servicio(json!({"o": "estado"})).unwrap_or(Value::Null);
@@ -78,11 +82,12 @@ pub fn publicar() {
             let t = u32_(m, "AccessTechnologies");
             let ranuras: Vec<OwnedObjectPath> = m.get("SimSlots").and_then(|v| v.try_clone().ok()).and_then(|v| v.try_into().ok()).unwrap_or_default();
             let operador = [texto(&s, "OperatorName"), texto(g, "OperatorName")].into_iter().find(|x| x.chars().any(char::is_alphabetic));
+            let ocupadas: Vec<(u32, String)> = ranuras.iter().enumerate().filter(|x| x.1.len() > 1).map(|(n, x)| (n as u32 + 1, props(&c, MM, x, SIM).map(|p| texto(&p, "SimIdentifier")).unwrap_or_default())).collect();
             let (conexion, volte) = portadores(&c, m);
             l.push(json!({"conexion": conexion, "volte": volte, "red": Some(texto(g, "OperatorName")).filter(|x| x.chars().any(char::is_alphabetic)), "codigo": texto(g, "OperatorCode"), "ruta": r.as_str(), "sim": ruta_sim, "hay": ruta_sim.len() > 1, "operador": operador, "numero": numeros.first(), "senal": senal,
                 "tec": if t & (1 << 15) != 0 { "5G" } else if t & (1 << 14) != 0 { "4G" } else if t & 0x3FE0 != 0 { "3G" } else if t & 0x1E != 0 { "2G" } else { "" },
                 "registro": u32_(g, "RegistrationState"), "pide_pin": u32_(m, "UnlockRequired") == 2, "pide_puk": u32_(m, "UnlockRequired") == 4, "intentos": intentos.get(&2), "con_pin": u32_(g, "EnabledFacilityLocks") & 1 != 0,
-                "modo": actual, "modo_nombre": nombre_modo(actual), "modos": modos(&pares(m)).into_iter().map(|x| json!([x, nombre_modo(x)])).collect::<Vec<_>>(), "ranuras": ranuras.len(), "ranura": en_uso(&ranuras, &ruta_sim, u32_(m, "PrimarySimSlot")), "ocupadas": ranuras.iter().enumerate().filter(|x| x.1.len() > 1).map(|x| x.0 + 1).collect::<Vec<_>>()}));
+                "modo": actual, "modo_nombre": nombre_modo(actual), "modos": modos(&pares(m)).into_iter().map(|x| json!([x, nombre_modo(x)])).collect::<Vec<_>>(), "ranuras": ranuras.len(), "ranura": en_uso(&ocupadas, &texto(&s, "SimIdentifier"), u32_(m, "PrimarySimSlot")), "ocupadas": ocupadas.iter().map(|x| x.0).collect::<Vec<_>>()}));
         }
     }
     emitir(json!({"t": "sim", "v": l, "datos": datos}));
@@ -202,9 +207,8 @@ mod pruebas {
     }
     #[test]
     fn la_ranura_es_la_de_la_tarjeta() {
-        let r = |x: &str| OwnedObjectPath::try_from(x.to_string()).unwrap();
-        assert_eq!(en_uso(&[r("/a/SIM/0"), r("/")], "/a/SIM/0", 2), 1);
-        assert_eq!(en_uso(&[r("/"), r("/")], "/", 2), 2);
+        let l = [(1, "89a".to_string()), (2, "89b".to_string())];
+        assert_eq!((en_uso(&l[..1], "", 2), en_uso(&l, "89a", 2), en_uso(&l, "89b", 1), en_uso(&l, "", 2), en_uso(&[], "", 1)), (1, 1, 2, 2, 1));
     }
     #[test]
     fn una_fila_por_operador() {
