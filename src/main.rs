@@ -8,6 +8,7 @@ mod procesos;
 mod red;
 mod sim;
 mod sistema;
+mod usb;
 use libilos_kit::{aviso, config, emitir, escribir, explicar, hilo, json, leer_json, servir, Value, R};
 use std::sync::mpsc::{channel, Sender};
 use std::thread::JoinHandle;
@@ -77,6 +78,7 @@ fn main() {
     hilo(red::vigilar);
     // No depende de la red: el chip está o no está.
     hilo(|| emitir(json!({"t": "nfc", "v": std::fs::read_dir(std::env::var("LIBILOS_NFC").unwrap_or("/sys/class/nfc".into())).is_ok_and(|mut d| d.next().is_some())})));
+    hilo(|| drop(usb::publicar()));
     servir(|o, v| {
         let s = |k: &str| v[k].as_str().unwrap_or_default().to_string();
         let b = |k: &str| v[k].as_bool().unwrap_or(false);
@@ -103,6 +105,9 @@ fn main() {
             "bt_conectar" => aparte({ let (x, y) = (s("ruta"), b("v")); move || bt::conectar(&x, y) }),
             "bt_olvidar" => { let x = s("ruta"); z.pon(BT, move || bt::olvidar(&x)) }
             "bt_nombre" => { let (x, y) = (s("ruta"), s("nombre")); z.pon(BT, move || bt::renombrar(&x, &y)) }
+            // Cable
+            "usb" => aparte(usb::publicar),
+            "usb_poner" => aparte({ let x = b("v"); move || usb::encender(x) }),
             // SIM
             "sim" => z.pon(SIM, move || { sim::publicar(); Ok(()) }),
             "datos" => { let m = json!({"o": "poner", "v": b("v")}); z.pon(SIM, move || sim::servicio(m).map(|_| sim::publicar())) }
