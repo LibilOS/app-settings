@@ -48,12 +48,14 @@ Ventana {
         preguntar({ titulo: "¿Conectarse a " + c.S + "?", texto: (s ? "La contraseña viene en el código." : "La red no tiene contraseña: otras personas podrían ver lo que envíes.") + (red.wifi === false ? " Se encenderá el Wi-Fi." : ""), aceptar: "Conectar", hacer: () => { avisar("Conectando a " + c.S); nucleo.orden({ o: "conectar", ssid: c.S, clave: s ? c.P || "" : "", seguridad: s, oculta: (c.H || "").toLowerCase() === "true" }) } }) }
     function ir(k) {
         if (!k) return
-        if (k === "bienvenida") { pila0(); return }
+        if (k === "bienvenida") { if (!saluda) { saluda = true; pila0() } return }
         if (k === "nfc") { abrir(cNfc); return }
         if (k.startsWith("app=")) { abrir(cUna, { ide: k.slice(4) }); nucleo.orden({ o: "app_info", id: k.slice(4) }); return }
         if (/^wifi:/i.test(k)) { deQr(k.slice(5)); return }
         for (const g of secciones) for (const s of g) if (s[0] === k) { abrir(s[4]); return }
     }
+    // La Shell puede pedirla otra vez si la app ya estaba abierta: no se apila dos veces.
+    property bool saluda: false
     function pila0() { abrir(cBien) }
     Component { id: cBien; Bienvenida { app: v } }
     Component { id: cWifi; Wifi { app: v } } Component { id: cBt; Bluetooth { app: v } } Component { id: cSim; Sim { app: v } } Component { id: cComp; Compartir { app: v } } Component { id: cNfc; Nfc { app: v } }
