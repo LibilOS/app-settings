@@ -1,3 +1,10 @@
+libilos-settings (0.1.10) trixie; urgency=medium
+
+  * En Apps, «En uso ahora»: memoria y procesador de cada app abierta y de los
+    procesos, y cierre a la fuerza de una app que no responde.
+
+ -- LibilOS <libilos@localhost>  Sun, 27 Dec 2026 20:45:00 -0600
+
 libilos-settings (0.1.9) trixie; urgency=medium
 
   * Bienvenida con idioma y región, nombre y bloqueo obligatorio.

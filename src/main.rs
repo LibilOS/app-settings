@@ -4,6 +4,7 @@ mod copias;
 mod deteccion;
 mod equipo;
 mod ip;
+mod procesos;
 mod red;
 mod sim;
 mod sistema;
@@ -39,7 +40,7 @@ fn aparte(f: impl FnOnce() -> R + Send + 'static) -> R {
 
 /// Lo que habla con servicios del sistema va en filas propias: si uno tarda o no existe, no detiene a los
 /// demás ni al guardado de preferencias. Dentro de cada fila se respeta el orden.
-struct Filas([Option<Sender<Trabajo>>; 3], Vec<JoinHandle<()>>);
+struct Filas([Option<Sender<Trabajo>>; 4], Vec<JoinHandle<()>>);
 type Trabajo = Box<dyn FnOnce() -> R + Send>;
 impl Filas {
     fn nuevas() -> Self {
@@ -61,12 +62,13 @@ impl Filas {
     }
     /// Al cerrar se termina lo pedido; la app espera un momento y no más.
     fn cerrar(&mut self) {
-        self.0 = [None, None, None];
+        self.0 = [None, None, None, None];
         self.1.drain(..).for_each(|h| drop(h.join()));
     }
 }
 const BT: usize = 0;
 const SIM: usize = 1;
+const PROCESOS: usize = 3;
 const EQUIPO: usize = 2;
 
 fn main() {
@@ -128,6 +130,8 @@ fn main() {
             "liberar" => aparte(sistema::liberar),
             "apps" => sistema::apps(),
             "app_info" => aparte({ let x = s("id"); move || sistema::app_info(&x) }),
+            "procesos" => { let x = b("v"); z.pon(PROCESOS, move || if x { procesos::empezar() } else { procesos::publicar() }) }
+            "forzar" => aparte({ let x = s("id"); move || procesos::forzar(&x) }),
             "permiso" => sistema::permiso(&s("id"), &s("permiso"), b("v")),
             // Equipo
             "info" => aparte(|| { emitir(json!({"t": "info", "v": equipo::info()})); Ok(()) }),

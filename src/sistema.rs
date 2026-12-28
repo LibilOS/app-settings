@@ -3,7 +3,7 @@ use crate::equipo;
 use libilos_kit::{aviso, bus::{self, *}, cache, casa, datos, e, emitir, json, zbus::zvariant::Value as V, Value, R};
 use std::{collections::HashMap, fs, path::{Path, PathBuf}, process::{Command, Stdio}, sync::Mutex};
 
-fn salida(p: &str, a: &[&str]) -> R<String> {
+pub fn salida(p: &str, a: &[&str]) -> R<String> {
     let o = Command::new(p).args(a).env("LANG", "C").output().map_err(e)?;
     if o.status.success() { Ok(String::from_utf8_lossy(&o.stdout).into_owned()) } else { Err(String::from_utf8_lossy(&o.stderr).into_owned()) }
 }
@@ -113,7 +113,7 @@ fn carpetas_apps() -> Vec<PathBuf> {
     l.dedup();
     l
 }
-fn fichas() -> HashMap<String, (PathBuf, HashMap<String, String>)> {
+pub fn fichas() -> HashMap<String, (PathBuf, HashMap<String, String>)> {
     let mut m = HashMap::new();
     for a in carpetas_apps().iter().filter_map(|d| fs::read_dir(d).ok()).flatten().flatten().filter(|a| a.path().extension().is_some_and(|x| x == "desktop")) {
         let t = fs::read_to_string(a.path()).unwrap_or_default();

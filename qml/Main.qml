@@ -37,7 +37,7 @@ Ventana {
         [["pantalla", "Pantalla", Tema.trazo("Pantalla"), "brillo reposo luz calida", cPant], ["sonido", "Sonido y vibración", Tema.trazo("Sonido y vibración"), "volumen tono timbre", cSon], ["bateria", "Batería", Tema.trazo("Batería"), "carga vida uso ahorro", cBat, () => v.bat.nivel !== undefined && v.bat.nivel !== null ? v.bat.nivel + " %" : ""]],
         [["apariencia", "Apariencia", Tema.trazo("Apariencia"), "tema color fondo oscuro iconos", cApa], ["inicio", "Inicio y panel", Iconos.rejilla, "recientes bloqueo reloj atajos widgets", cIni], ["accesibilidad", "Accesibilidad", Iconos.persona, "letra texto contraste", cAcc]],
         [["bloqueo", "Bloqueo y seguridad", Tema.trazo("Bloqueo y seguridad"), "pin contraseña", cBlo], ["avisos", "Notificaciones", Tema.trazo("Notificaciones"), "avisos no molestar", cAvi], ["privacidad", "Privacidad", Iconos.ojo, "permisos ubicacion camara microfono", cPri]],
-        [["apps", "Apps", Tema.trazo("Todas las apps"), "permisos espacio", cApps], ["almacenamiento", "Almacenamiento", Iconos.archivo, "espacio liberar", cEsp], ["copias", "Copias de seguridad", Iconos.recargar, "respaldo restaurar", cCop], ["actualizar", "Actualizaciones", Iconos.bajar, "version sistema", cAct]],
+        [["apps", "Apps", Tema.trazo("Todas las apps"), "permisos espacio memoria procesador procesos abiertas consumo cerrar", cApps], ["almacenamiento", "Almacenamiento", Iconos.archivo, "espacio liberar", cEsp], ["copias", "Copias de seguridad", Iconos.recargar, "respaldo restaurar", cCop], ["actualizar", "Actualizaciones", Iconos.bajar, "version sistema", cAct]],
         [["fecha", "Fecha y hora", Iconos.reloj, "zona horaria", cFec], ["idioma", "Idioma y teclado", Iconos.mundo, "region lengua", cIdi], ["informacion", "Información del teléfono", Iconos.info, "modelo procesador camara kernel memoria", cInf]]]
     // «T:WPA;S:nombre;P:clave;H:true;;» con «\\» como escape. Nunca se conecta sin preguntar.
     function deQr(t) { const c = {}; let a = ""; const mete = () => { const k = a.replace(/^\s+/, ""); if (k[1] === ":") c[k[0].toUpperCase()] = k.slice(2); a = "" }
@@ -49,6 +49,7 @@ Ventana {
     function ir(k) {
         if (!k) return
         if (k === "bienvenida") { if (!saluda) { saluda = true; pila0() } return }
+        if (k === "procesos") { abrir(cProc); return }
         if (k === "nfc") { abrir(cNfc); return }
         if (k.startsWith("app=")) { abrir(cUna, { ide: k.slice(4) }); nucleo.orden({ o: "app_info", id: k.slice(4) }); return }
         if (/^wifi:/i.test(k)) { deQr(k.slice(5)); return }
@@ -62,6 +63,8 @@ Ventana {
     Component { id: cPant; Pantalla { app: v } } Component { id: cSon; Sonido { app: v } } Component { id: cBat; Bateria { app: v } }
     Component { id: cApa; Apariencia { app: v } } Component { id: cIni; Inicial { app: v } } Component { id: cAcc; Accesibilidad { app: v } }
     Component { id: cBlo; Bloqueo { app: v } } Component { id: cAvi; Avisos { app: v } } Component { id: cPri; Privacidad { app: v } }
+    Component { id: cProc; Procesos { app: v } }
+    function verProcesos() { abrir(cProc, { todos: true }) }
     Component { id: cApps; Apps { app: v } } Component { id: cUna; UnaApp { app: v } } Component { id: cEsp; Espacio { app: v } } Component { id: cCop; Copias { app: v } } Component { id: cAct; Actualizar { app: v } }
     Component { id: cFec; Hora { app: v } } Component { id: cIdi; Idioma { app: v } } Component { id: cInf; Informacion { app: v } }
     Component.onCompleted: { nucleo.orden({ o: "sim" }); nucleo.orden({ o: "bateria" }); nucleo.orden({ o: "apps" }); clave({ o: "estado" }); ir(sistema.argumentos[0]) }
