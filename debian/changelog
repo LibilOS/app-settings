@@ -1,3 +1,9 @@
+libilos-settings (0.1.12) trixie; urgency=medium
+
+  * Sección «Apps Android»: estado y memoria del entorno, iniciar/detener, apagado por inactividad, permisos y carpeta compartida.
+
+ -- LibilOS <libilos@localhost>  Mon, 28 Dec 2026 20:56:00 -0600
+
 libilos-settings (0.1.11) trixie; urgency=medium
 
   * «Cable USB»: enciende y apaga pasar archivos, y dice cómo entrar desde la

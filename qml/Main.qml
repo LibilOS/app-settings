@@ -5,7 +5,7 @@ Ventana {
     id: v
     property var red: ({ bt: {} }); property var redes: []; property var guardadas: []; property bool buscando: false; property var conexion: ({}); property var compartida: null
     property var sims: []; property var datos: ({}); property var bat: ({}); property var info: null; property var apps: []; property var fechas: ({}); property var espacio: null; property var sonido: ({ tonos: [] }); property real brillo: 50; property string btPaso: ""; property string btRuta: ""
-    property var candado: ({ tipo: "" }); property bool hayNfc: false; property var usb: ({ hay: false, cable: false, v: false, listo: null })
+    property var candado: ({ tipo: "" }); property bool hayNfc: false; property var usb: ({ hay: false, cable: false, v: false, listo: null }); property var android: ({ hay: false })
     function pref(k, d) { const x = Tema.a[k]; return x === undefined || x === null ? d : x }
     function poner(k, x) { const o = {}; o[k] = x; Tema.cargar(Object.assign({}, Tema.a, o)); nucleo.orden({ o: "poner", v: o }) }
     function clave(o) { nucleo.orden({ o: "clave", v: o }) }
@@ -13,6 +13,7 @@ Ventana {
         case "red": v.red = m.v; break
         case "nfc": v.hayNfc = m.v; break
         case "usb": v.usb = m; break
+        case "android": v.android = m; break
         case "redes": v.redes = m.v; v.buscando = m.buscando; break
         case "guardadas": v.guardadas = m.v; break
         case "conexion": v.conexion = m; if (m.estado === "lista") v.avisar("Conectado a " + m.ssid); break
@@ -39,7 +40,9 @@ Ventana {
         [["pantalla", "Pantalla", Tema.trazo("Pantalla"), "brillo reposo luz calida", cPant], ["sonido", "Sonido y vibración", Tema.trazo("Sonido y vibración"), "volumen tono timbre", cSon], ["bateria", "Batería", Tema.trazo("Batería"), "carga vida uso ahorro", cBat, () => v.bat.nivel !== undefined && v.bat.nivel !== null ? v.bat.nivel + " %" : ""]],
         [["apariencia", "Apariencia", Tema.trazo("Apariencia"), "tema color fondo oscuro iconos", cApa], ["inicio", "Inicio y panel", Iconos.rejilla, "recientes bloqueo reloj atajos widgets", cIni], ["accesibilidad", "Accesibilidad", Iconos.persona, "letra texto contraste", cAcc]],
         [["bloqueo", "Bloqueo y seguridad", Tema.trazo("Bloqueo y seguridad"), "pin contraseña", cBlo], ["avisos", "Notificaciones", Tema.trazo("Notificaciones"), "avisos no molestar", cAvi], ["privacidad", "Privacidad", Iconos.ojo, "permisos ubicacion camara microfono", cPri]],
-        [["apps", "Apps", Tema.trazo("Todas las apps"), "permisos espacio memoria procesador procesos abiertas consumo cerrar", cApps], ["almacenamiento", "Almacenamiento", Iconos.archivo, "espacio liberar", cEsp], ["copias", "Copias de seguridad", Iconos.recargar, "respaldo restaurar", cCop], ["actualizar", "Actualizaciones", Iconos.bajar, "version sistema", cAct]],
+        [["apps", "Apps", Tema.trazo("Todas las apps"), "permisos espacio memoria procesador procesos abiertas consumo cerrar", cApps],
+         ...(v.hayAndroid ? [["android", "Apps Android", Iconos.rejilla, "android apk droidloom permisos carpeta", cAnd, () => v.android.estado === "activo" ? "Activo" : "Detenido"]] : []),
+         ["almacenamiento", "Almacenamiento", Iconos.archivo, "espacio liberar", cEsp], ["copias", "Copias de seguridad", Iconos.recargar, "respaldo restaurar", cCop], ["actualizar", "Actualizaciones", Iconos.bajar, "version sistema", cAct]],
         [["fecha", "Fecha y hora", Iconos.reloj, "zona horaria", cFec], ["idioma", "Idioma y teclado", Iconos.mundo, "region lengua", cIdi], ["informacion", "Información del teléfono", Iconos.info, "modelo procesador camara kernel memoria", cInf]]]
     // «T:WPA;S:nombre;P:clave;H:true;;» con «\\» como escape. Nunca se conecta sin preguntar.
     function deQr(t) { const c = {}; let a = ""; const mete = () => { const k = a.replace(/^\s+/, ""); if (k[1] === ":") c[k[0].toUpperCase()] = k.slice(2); a = "" }
@@ -53,6 +56,7 @@ Ventana {
         if (k === "bienvenida") { if (!saluda) { saluda = true; pila0() } return }
         if (k === "procesos") { abrir(cProc); return }
         if (k === "usb") { abrir(cUsb); return }
+        if (k === "android") { abrir(cAnd); return }
         if (k === "nfc") { abrir(cNfc); return }
         if (k.startsWith("app=")) { abrir(cUna, { ide: k.slice(4) }); nucleo.orden({ o: "app_info", id: k.slice(4) }); return }
         if (/^wifi:/i.test(k)) { deQr(k.slice(5)); return }
@@ -68,12 +72,14 @@ Ventana {
     Component { id: cBlo; Bloqueo { app: v } } Component { id: cAvi; Avisos { app: v } } Component { id: cPri; Privacidad { app: v } }
     // Aparte: `usb` cambia seguido y rehacer el índice cada vez no hace falta.
     readonly property bool hayUsb: !!usb.hay
+    readonly property bool hayAndroid: !!android.hay
     Component { id: cUsb; Usb { app: v } }
+    Component { id: cAnd; Android { app: v } }
     Component { id: cProc; Procesos { app: v } }
     function verProcesos() { abrir(cProc, { todos: true }) }
     Component { id: cApps; Apps { app: v } } Component { id: cUna; UnaApp { app: v } } Component { id: cEsp; Espacio { app: v } } Component { id: cCop; Copias { app: v } } Component { id: cAct; Actualizar { app: v } }
     Component { id: cFec; Hora { app: v } } Component { id: cIdi; Idioma { app: v } } Component { id: cInf; Informacion { app: v } }
-    Component.onCompleted: { nucleo.orden({ o: "sim" }); nucleo.orden({ o: "bateria" }); nucleo.orden({ o: "apps" }); clave({ o: "estado" }); ir(sistema.argumentos[0]) }
+    Component.onCompleted: { nucleo.orden({ o: "sim" }); nucleo.orden({ o: "bateria" }); nucleo.orden({ o: "apps" }); nucleo.orden({ o: "android" }); clave({ o: "estado" }); ir(sistema.argumentos[0]) }
     Connections { target: sistema; function onAbierta(a) { v.ir(a[0]) } }
     function llano(x) { return x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
     inicial: Component { Pagina { id: p; titulo: "Ajustes"

@@ -1,4 +1,5 @@
 //! Núcleo de Ajustes. Cada módulo atiende una parte del sistema; aquí solo se reparten las órdenes.
+mod android;
 mod bt;
 mod copias;
 mod deteccion;
@@ -108,6 +109,12 @@ fn main() {
             // Cable
             "usb" => aparte(usb::publicar),
             "usb_poner" => aparte({ let x = b("v"); move || usb::encender(x) }),
+            // Apps Android
+            "android" => aparte(android::publicar),
+            "android_iniciar" => aparte(android::iniciar),
+            "android_detener" => aparte(android::detener),
+            "android_permiso" => aparte({ let (r, x) = (s("recurso"), b("v")); move || android::permiso(&r, x) }),
+            "android_config" => aparte({ let (k, x) = (s("clave"), s("valor")); move || android::configurar(&k, &x) }),
             // SIM
             "sim" => z.pon(SIM, move || { sim::publicar(); Ok(()) }),
             "datos" => { let m = json!({"o": "poner", "v": b("v")}); z.pon(SIM, move || sim::servicio(m).map(|_| sim::publicar())) }
