@@ -13,7 +13,7 @@ pub type Red = HashMap<String, Props>;
 pub fn clave(v: Value) -> R<Value> {
     let f = || -> std::io::Result<Value> {
         let mut s = UnixStream::connect(std::env::var("LIBILOS_CLAVE_ZOCALO").unwrap_or("/run/libilos-clave/zocalo".into()))?;
-        s.set_read_timeout(Some(Duration::from_secs(8)))?;
+        s.set_read_timeout(Some(Duration::from_secs(25)))?;
         s.write_all(format!("{v}\n").as_bytes())?;
         let mut t = String::new();
         BufReader::new(s).read_line(&mut t)?;

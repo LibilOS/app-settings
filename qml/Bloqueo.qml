@@ -10,6 +10,6 @@ Pagina { id: p; property var app; titulo: "Bloqueo y seguridad"
     Boton { visible: !p.tc; width: parent.width; texto: "Crear un PIN"; onToque: p.app.abrir(cClave, { tipo: "pin" }) } Boton { visible: !p.tc; width: parent.width; texto: "Usar contraseña"; color: Tema.campo; tinta: Tema.texto; onToque: p.app.abrir(cClave, { tipo: "clave" }) }
     Elector { titulo: "Notificaciones con el teléfono bloqueado"; valor: p.app.pref("avisos", "app"); opciones: [["todo", "Todo"], ["app", "Solo la app"], ["cuenta", "Cuántas"]]; onElegido: x => p.app.poner("avisos", x) }
     Nota { text: ({ todo: "Cualquiera podrá leer tus mensajes sin desbloquear.", app: "Se ve qué app avisa, sin su contenido.", cuenta: "Solo se ve cuántas hay." })[p.app.pref("avisos", "app")] }
-    Nota { text: "El bloqueo protege la pantalla. Los datos guardados todavía no están cifrados." }
+    Nota { text: p.app.candado.cifrado !== "abierto" ? "El bloqueo protege la pantalla. Los datos guardados no están cifrados en esta instalación." : p.tc ? "Tus datos están cifrados y solo se abren con tu " + (p.tc === "pin" ? "PIN. Una contraseña larga protege mucho más." : "contraseña.") + " Sin esa clave no hay forma de recuperarlos." : "Tus datos están cifrados, pero sin PIN ni contraseña cualquiera puede abrirlos." }
     Component { id: cClave; Clave { app: p.app } }
 }
