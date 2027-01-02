@@ -13,6 +13,9 @@ override_dh_auto_install:
 	cp -r app.json qml debian/libilos-settings/usr/share/libilos/apps/settings/
 	install -D -m644 datos/org.libilos.Ajustes.desktop debian/libilos-settings/usr/share/applications/org.libilos.Ajustes.desktop
 	install -D -m644 datos/org.libilos.Ajustes.svg debian/libilos-settings/usr/share/icons/hicolor/scalable/apps/org.libilos.Ajustes.svg
+	install -D -m644 -t debian/libilos-settings/usr/share/libilos/equipos datos/equipos/*.json
+	install -D -m644 -t debian/libilos-settings/usr/share/fonts/truetype/libilos datos/fuentes/*.ttf
+	install -D -m644 -t debian/libilos-settings/usr/share/doc/libilos-settings datos/fuentes/LICENCIA-Noto.txt
 	install -D -m755 -t debian/libilos-settings/usr/lib/libilos $(CARGO_TARGET_DIR)/release/libilos-settings-nucleo
 override_dh_strip:
 	dh_strip --no-automatic-dbgsym

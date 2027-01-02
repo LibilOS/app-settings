@@ -1,3 +1,13 @@
+libilos-settings (0.1.13) trixie; urgency=medium
+
+  * Proxy por red, IPv6 y BootP.
+  * Tipos de red con su nombre correcto: 4G (LTE), 3G y 2G.
+  * Llamada en espera y códigos del operador.
+  * Cámaras y nombres leídos del teléfono; lo propio de cada equipo, en un archivo aparte.
+  * Fuentes del sistema y Noto Sans y Noto Serif incluidas.
+
+ -- LibilOS <libilos@localhost>  Thu, 31 Dec 2026 20:02:49 -0600
+
 libilos-settings (0.1.12) trixie; urgency=medium
 
   * Sección «Apps Android»: estado y memoria del entorno, iniciar/detener, apagado por inactividad, permisos y carpeta compartida.

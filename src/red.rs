@@ -45,7 +45,7 @@ pub fn vigilar() {
     loop {
         if let Ok(c) = bus::sistema() {
             let g = props(&c, NM, RUTA, NM).unwrap_or_default();
-            let v = json!({"wifi": si(&g, "WirelessEnabled"), "hay": aparato(&c).is_some(), "ssid": activa(&c), "conexion": u32_(&g, "Connectivity"), "compartiendo": compartiendo(&c).is_some(), "bt": crate::bt::estado(&c)});
+            let v = json!({"wifi": si(&g, "WirelessEnabled"), "hay": aparato(&c).is_some(), "ssid": activa(&c), "conexion": u32_(&g, "Connectivity"), "compartiendo": compartiendo(&c).is_some(), "bt": libilos_kit::bt::estado(&c)});
             if v != antes {
                 emitir(json!({"t": "red", "v": v}));
                 antes = v;

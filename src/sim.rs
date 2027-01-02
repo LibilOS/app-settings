@@ -51,9 +51,9 @@ fn portadores(c: &Connection, m: &Props) -> (Value, bool) {
     }
     (datos, volte)
 }
-/// Los bits de ModemManager: 4 es 2G, 8 es 3G, 16 es 4G y 32 es 5G.
+/// Los bits de ModemManager: 2 es 2G, 4 es 3G, 8 es 4G y 16 es 5G.
 pub fn nombre_modo(m: u32) -> String {
-    let l: Vec<&str> = [(32, "5G"), (16, "4G"), (8, "3G"), (4, "2G")].iter().filter(|x| m & x.0 != 0).map(|x| x.1).collect();
+    let l: Vec<&str> = [(16, "5G"), (8, "4G (LTE)"), (4, "3G"), (2, "2G")].iter().filter(|x| m & x.0 != 0).map(|x| x.1).collect();
     match l.as_slice() { [] => "Automático".into(), [u] => format!("Solo {u}"), [a @ .., u] => format!("{} y {u}", a.join(", ")) }
 }
 /// Dónde está la tarjeta que se usa: (ranura, identificador) de las ocupadas. El módem de este teléfono dice «2» con la
@@ -63,6 +63,11 @@ fn en_uso(ocupadas: &[(u32, String)], id: &str, dice: u32) -> u32 {
         [una] => una.0,
         l => l.iter().find(|x| !id.is_empty() && x.1 == id).map_or(dice, |x| x.0),
     }
+}
+/// Firmware e IMEI del módem, para Información.
+pub fn firmware() -> (Value, Value) {
+    let m = bus::sistema().and_then(|c| objetos(&c, MM, "/org/freedesktop/ModemManager1")).unwrap_or_default().into_iter().find_map(|(_, i)| i.get(MODEM).map(|m| (texto(m, "Revision").split_whitespace().next().unwrap_or_default().to_string(), texto(m, "EquipmentIdentifier"))));
+    m.map_or((Value::Null, Value::Null), |x| (json!(x.0), json!(x.1)))
 }
 pub fn publicar() {
     let datos = servicio(json!({"o": "estado"})).unwrap_or(Value::Null);
@@ -84,7 +89,7 @@ pub fn publicar() {
             let operador = [texto(&s, "OperatorName"), texto(g, "OperatorName")].into_iter().find(|x| x.chars().any(char::is_alphabetic));
             let ocupadas: Vec<(u32, String)> = ranuras.iter().enumerate().filter(|x| x.1.len() > 1).map(|(n, x)| (n as u32 + 1, props(&c, MM, x, SIM).map(|p| texto(&p, "SimIdentifier")).unwrap_or_default())).collect();
             let (conexion, volte) = portadores(&c, m);
-            l.push(json!({"conexion": conexion, "volte": volte, "red": Some(texto(g, "OperatorName")).filter(|x| x.chars().any(char::is_alphabetic)), "codigo": texto(g, "OperatorCode"), "ruta": r.as_str(), "sim": ruta_sim, "hay": ruta_sim.len() > 1, "operador": operador, "numero": numeros.first(), "senal": senal,
+            l.push(json!({"conexion": conexion, "volte": volte, "red": Some(texto(g, "OperatorName")).filter(|x| x.chars().any(char::is_alphabetic)), "codigo": texto(g, "OperatorCode"), "ruta": r.as_str(), "sim": ruta_sim, "hay": ruta_sim.len() > 1, "operador": operador, "numero": numeros.first(), "tarjeta": texto(&s, "SimIdentifier"), "imei": texto(m, "EquipmentIdentifier"), "firmware": texto(m, "Revision").split_whitespace().next(), "senal": senal,
                 "tec": if t & (1 << 15) != 0 { "5G" } else if t & (1 << 14) != 0 { "4G" } else if t & 0x3FE0 != 0 { "3G" } else if t & 0x1E != 0 { "2G" } else { "" },
                 "registro": u32_(g, "RegistrationState"), "pide_pin": u32_(m, "UnlockRequired") == 2, "pide_puk": u32_(m, "UnlockRequired") == 4, "intentos": intentos.get(&2), "con_pin": u32_(g, "EnabledFacilityLocks") & 1 != 0,
                 "modo": actual, "modo_nombre": nombre_modo(actual), "modos": modos(&pares(m)).into_iter().map(|x| json!([x, nombre_modo(x)])).collect::<Vec<_>>(), "ranuras": ranuras.len(), "ranura": en_uso(&ocupadas, &texto(&s, "SimIdentifier"), u32_(m, "PrimarySimSlot")), "ocupadas": ocupadas.iter().map(|x| x.0).collect::<Vec<_>>()}));
@@ -188,6 +193,57 @@ pub fn registrar(r: &str, codigo: &str) -> R {
     publicar();
     Ok(())
 }
+const VOZ: &str = "org.freedesktop.ModemManager1.Modem.Voice";
+const USSD: &str = "org.freedesktop.ModemManager1.Modem.Modem3gpp.Ussd";
+/// Llamada en espera. La guarda la red del operador: se pregunta cada vez.
+pub fn espera(r: &str, v: Option<bool>) -> R {
+    let f = || -> R<bool> {
+        let c = bus::sistema()?;
+        if let Some(v) = v {
+            sin_llamadas(&c, r)?;
+            proxy(&c, MM, r, VOZ)?.call::<_, _, ()>("CallWaitingSetup", &(v,)).map_err(|x| { eprintln!("{x}"); "Tu operador no aceptó el cambio.".to_string() })?;
+        }
+        proxy(&c, MM, r, VOZ)?.call("CallWaitingQuery", &()).map_err(e)
+    };
+    let x = f();
+    if let (Some(_), Err(m)) = (v, &x) {
+        libilos_kit::aviso(&libilos_kit::explicar(m));
+    }
+    emitir(json!({"t": "espera", "v": {"ruta": r, "hay": x.is_ok() || v.is_some(), "v": x.unwrap_or(false)}}));
+    Ok(())
+}
+/// Un código del operador (*133#) o la respuesta a lo que preguntó. Vacío cierra la conversación.
+pub fn codigo(r: &str, t: &str) -> R {
+    let di = |x: &str, v: &str, sigue: bool| emitir(json!({"t": "ussd", "v": {"estado": x, "texto": v, "sigue": sigue}}));
+    let c = bus::sistema()?;
+    let p = proxy(&c, MM, r, USSD)?;
+    if t.is_empty() {
+        let _ = p.call::<_, _, ()>("Cancel", &());
+        di("", "", false);
+        return Ok(());
+    }
+    if t.len() > 160 {
+        return Err("Ese código es demasiado largo.".into());
+    }
+    di("enviando", "", false);
+    // 3: el operador espera una respuesta.
+    let sigue = || props(&c, MM, r, USSD).is_ok_and(|p| u32_(&p, "State") == 3);
+    let x: Result<String, _> = if sigue() {
+        p.call("Respond", &(t,))
+    } else {
+        sin_llamadas(&c, r)?;
+        p.call("Initiate", &(t,))
+    };
+    match x {
+        Ok(v) => di("lista", v.trim(), sigue()),
+        Err(x) => {
+            eprintln!("{x}");
+            let _ = p.call::<_, _, ()>("Cancel", &());
+            di("error", "El operador no respondió a ese código. Comprueba que esté bien escrito; algunos no funcionan en 4G.", false);
+        }
+    }
+    Ok(())
+}
 /// Cambia de tarjeta. El módem se reinicia y tarda en volver.
 pub fn ranura(r: &str, n: u32) -> R {
     let c = bus::sistema()?;
@@ -201,9 +257,10 @@ mod pruebas {
     use super::*;
     #[test]
     fn cada_modo_una_vez() {
-        let p = [(4, 0), (8, 0), (16, 0), (12, 8), (12, 4), (20, 16), (20, 4), (24, 16), (24, 8), (28, 16), (28, 8), (28, 4)];
-        assert_eq!(modos(&p), [28, 24, 20, 12, 16, 8, 4]);
-        assert_eq!((mejor(&p, 28), mejor(&p, 16), mejor(&p, 32)), (Some((28, 16)), Some((16, 0)), None));
+        // Lo que anuncia el módem del Redmi Note 9 Pro.
+        let p = [(2, 0), (4, 0), (8, 0), (6, 4), (6, 2), (10, 8), (10, 2), (12, 8), (12, 4), (14, 8), (14, 4), (14, 2)];
+        assert_eq!(modos(&p), [14, 12, 10, 6, 8, 4, 2]);
+        assert_eq!((mejor(&p, 14), mejor(&p, 8), mejor(&p, 16)), (Some((14, 8)), Some((8, 0)), None));
     }
     #[test]
     fn la_ranura_es_la_de_la_tarjeta() {
@@ -219,7 +276,8 @@ mod pruebas {
     }
     #[test]
     fn nombres() {
-        assert_eq!(super::nombre_modo(16), "Solo 4G");
-        assert_eq!(super::nombre_modo(16 | 8 | 4), "4G, 3G y 2G");
+        assert_eq!(super::nombre_modo(8), "Solo 4G (LTE)");
+        assert_eq!(super::nombre_modo(14), "4G (LTE), 3G y 2G");
+        assert_eq!(super::nombre_modo(16 | 8), "5G y 4G (LTE)");
     }
 }

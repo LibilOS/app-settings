@@ -1,15 +1,16 @@
 //! Núcleo de Ajustes. Cada módulo atiende una parte del sistema; aquí solo se reparten las órdenes.
 mod android;
-mod bt;
 mod copias;
 mod deteccion;
 mod equipo;
+mod fuentes;
 mod ip;
 mod procesos;
 mod red;
 mod sim;
 mod sistema;
 mod usb;
+use libilos_kit::bt;
 use libilos_kit::{aviso, config, emitir, escribir, explicar, hilo, json, leer_json, servir, Value, R};
 use std::sync::mpsc::{channel, Sender};
 use std::thread::JoinHandle;
@@ -94,13 +95,16 @@ fn main() {
             "auto" => red::automatica(&s("ruta"), b("v")),
             "ip" => { let r = s("ruta"); aparte(move || ip::publicar(&r)) }
             "ip_poner" => { let (r, f, i, m, p) = (s("ruta"), b("fija"), s("ip"), s("mascara"), s("puerta")); let d: Vec<String> = v["dns"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect(); aparte(move || ip::poner(&r, f, &i, &m, &p, &d)) }
+            "ip_bootp" => { let r = s("ruta"); aparte(move || ip::bootp(&r)) }
+            "ip6_poner" => { let (r, m, q, i, n, p) = (s("ruta"), s("modo"), b("privada"), s("ip"), s("prefijo"), s("puerta")); let d: Vec<String> = v["dns"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect(); aparte(move || ip::poner6(&r, &m, q, &i, &n, &p, &d)) }
+            "proxy_poner" => { let (r, x) = (s("ruta"), v["v"].clone()); aparte(move || ip::poner_proxy(&r, &x)) }
             "secreto" => { let (r, c) = (s("ruta"), s("clave")); aparte(move || red::secreto(&r, &c)) }
             "compartir_leer" => red::compartida(),
             "compartir_poner" => red::poner_compartida(&s("nombre"), &s("clave")),
             "compartir" => aparte({ let x = b("v"); move || red::compartir(x) }),
             // Bluetooth
             "bt" => { let x = b("v"); z.pon(BT, move || bt::encender(x)) }
-            "bt_buscar" => aparte({ let x = b("v"); move || bt::buscar(x) }),
+            "bt_buscar" => aparte({ let x = b("v"); move || bt::buscar(x, true) }),
             "bt_vincular" => aparte({ let x = s("ruta"); move || bt::vincular(&x) }),
             "bt_responder" => { bt::responder(b("v")); Ok(()) }
             "bt_conectar" => aparte({ let (x, y) = (s("ruta"), b("v")); move || bt::conectar(&x, y) }),
@@ -125,6 +129,10 @@ fn main() {
             "registrar" => { let (r, x) = (s("ruta"), s("codigo")); aparte(move || sim::registrar(&r, &x)) }
             "sim_ranura" => { let (r, x) = (s("ruta"), v["v"].as_u64().unwrap_or(1) as u32); aparte(move || sim::ranura(&r, x)) }
             "sim_red" => { let (r, x) = (s("ruta"), s("v")); z.pon(SIM, move || sim::red(&r, &x)) }
+            "espera" => { let (r, x) = (s("ruta"), v["v"].as_bool()); aparte(move || sim::espera(&r, x)) }
+            "ussd" => { let (r, x) = (s("ruta"), s("v")); aparte(move || sim::codigo(&r, &x)) }
+            "fuentes" => aparte(fuentes::publicar),
+            "fuente_poner" => { let r = s("ruta"); aparte(move || fuentes::poner(&r)) }
             // Sonido y pantalla
             "sonido" => sistema::sonido(),
             "volumen" => sistema::volumen(v["v"].as_f64().unwrap_or(0.0)),

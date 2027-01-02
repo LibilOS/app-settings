@@ -17,34 +17,26 @@ pub fn bateria() -> Value {
         "capacidad": ahora.map(|x| x / 1000.0), "fabrica": fabrica.map(|x| x / 1000.0), "vida": ahora.zip(fabrica).filter(|x| x.1 > 0.0).map(|x| (x.0 / x.1 * 100.0).round().min(100.0)), "ciclos": n("cycle_count").filter(|x| *x > 0.0), "tecnologia": lee(d.join("technology")), "salud": lee(d.join("health")),
         "historia": leer_json(&datos().join("uso.json"))})
 }
-/// Cámaras que trae cada modelo conocido: nombre, sensor que la identifica y dato del fabricante. Sirve para poner nombre a lo detectado y decir qué falta.
-fn camaras(compatible: &str, vistos: &[Value]) -> Value {
-    if !["xiaomi,joyeuse", "xiaomi,miatoll", "xiaomi,curtana"].iter().any(|m| compatible.contains(m)) {
-        return Value::Null;
-    }
-    json!([("Principal", "s5kgw1", "64 MP"), ("Gran angular", "", "8 MP"), ("Macro", "s5k5e9", "5 MP"), ("Profundidad", "", "2 MP"), ("Frontal", "ov16a1q", "16 MP")].map(|(n, s, d)| {
-        let hay = !s.is_empty() && vistos.iter().any(|x| x == s);
-        json!({"nombre": n, "hay": hay, "sensor": if hay { s.to_uppercase() } else { String::new() }, "dato": d})
-    }))
-}
 /// Los sensores que ofrece el servicio del sistema, por su nombre común.
 fn sensores() -> Vec<&'static str> {
     let s = "net.hadess.SensorProxy";
     let p = bus::sistema().and_then(|c| bus::props(&c, s, "/net/hadess/SensorProxy", s)).unwrap_or_default();
     [("HasAccelerometer", "Movimiento y giro"), ("HasAmbientLight", "luz"), ("HasProximity", "proximidad"), ("HasHeading", "brújula")].into_iter().filter(|x| bus::si(&p, x.0)).map(|x| x.1).collect()
 }
+fn datos_de_equipos() -> std::path::PathBuf {
+    let p = Path::new("/usr/share/libilos/equipos");
+    if p.is_dir() { p.into() } else { concat!(env!("CARGO_MANIFEST_DIR"), "/datos/equipos").into() }
+}
 pub fn info() -> Value {
-    let c = std::env::var("LIBILOS_EQUIPO").map(|r| lee(Path::new(&r).join("proc/device-tree/compatible"))).unwrap_or_else(|_| lee("/proc/device-tree/compatible")).replace('\0', " ");
     let mem = lee("/proc/meminfo").lines().find_map(|l| l.strip_prefix("MemTotal:").and_then(|x| x.trim().trim_end_matches(" kB").parse::<f64>().ok())).map(|x| x * 1024.0);
     let nucleos = fs::read_dir("/sys/devices/system/cpu").into_iter().flatten().flatten().filter(|x| x.file_name().to_string_lossy().strip_prefix("cpu").is_some_and(|n| n.parse::<u32>().is_ok())).count();
     let mhz = (0..nucleos).filter_map(|i| num(format!("/sys/devices/system/cpu/cpu{i}/cpufreq/cpuinfo_max_freq"))).fold(0.0f64, f64::max) / 1000.0;
     let os = lee("/etc/os-release");
     let de = |t: &str, k: &str| t.lines().find_map(|l| l.strip_prefix(k).map(|x| x.trim_matches('"').to_string())).unwrap_or_default();
-    let d = crate::deteccion::detecta(Path::new(&std::env::var("LIBILOS_EQUIPO").unwrap_or("/".into())));
-    let cam = camaras(&c, d["imagen"].as_array().map_or(&[], |x| x));
+    let d = crate::deteccion::detecta(Path::new(&std::env::var("LIBILOS_EQUIPO").unwrap_or("/".into())), &datos_de_equipos());
     let v = lee("/usr/share/libilos/version");
     json!({"version": if v.is_empty() { "0.1 en desarrollo".to_string() } else { v }, "base": de(&os, "PRETTY_NAME="), "kernel": lee("/proc/sys/kernel/osrelease"), "compilacion": lee("/proc/sys/kernel/version"), "modelo": lee("/proc/device-tree/model"), "nucleos": nucleos, "mhz": mhz, "memoria": mem, "arquitectura": std::env::consts::ARCH, "encendido": num("/proc/uptime").or_else(|| lee("/proc/uptime").split(' ').next().and_then(|x| x.parse().ok())),
-        "disco": espacio("/"), "camaras": cam, "sensores": sensores(), "bateria": bateria(), "visto": d, "nombre": lee("/etc/hostname")})
+        "disco": espacio("/"), "camaras": d["camaras"], "sensores": sensores(), "bateria": bateria(), "visto": d, "nombre": lee("/etc/hostname"), "modem": crate::sim::firmware().0, "imei": crate::sim::firmware().1})
 }
 /// [usado, total] en bytes de la partición de esa carpeta.
 pub fn espacio(r: &str) -> Value {
